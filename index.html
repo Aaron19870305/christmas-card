@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#050b10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta property="og:title" content="Merry Christmas · 你的冬日星光圣诞贺卡" />
+  <meta property="og:description" content="点击拆开这份为你点亮的 3D 粒子圣诞树与温暖祝福。" />
+  <meta property="og:type" content="website" />
+  <title>Merry Christmas · 圣诞星光贺卡</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>"
+  />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene-canvas" aria-label="3D 粒子圣诞树"></canvas>
+
+    <!-- 顶部栏：主标题（长按 2 秒可唤醒链接生成器）+ 音频开关 -->
+    <header class="top-bar" id="top-bar">
+      <div class="title-wrap">
+        <button
+          type="button"
+          id="card-title-btn"
+          class="card-title-btn"
+          aria-label="Merry Christmas"
+        >
+          <span class="card-title">Merry Christmas</span>
+          <span class="title-hold-ring" id="title-hold-ring" aria-hidden="true"></span>
+        </button>
+        <div class="light-mode-pill" id="light-mode-pill" aria-live="polite"></div>
+      </div>
+
+      <button
+        type="button"
+        id="audio-toggle"
+        class="icon-btn audio-btn"
+        aria-label="切换背景音乐"
+        title="音乐开关"
+      >
+        <span class="audio-bars" id="audio-bars" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </span>
+      </button>
+    </header>
+
+    <!-- 拆封前：星光信封封面 -->
+    <main class="cover-overlay" id="cover-overlay">
+      <div class="envelope-card" id="envelope-card">
+        <div class="envelope-glow" aria-hidden="true"></div>
+        <div class="envelope-badge">SEASON'S GREETINGS · 2026</div>
+        <h1 class="envelope-heading">Merry Christmas</h1>
+        <p class="envelope-to">
+          <span class="to-label">To</span>
+          <span class="to-name" id="cover-to-name">亲爱的朋友</span>
+        </p>
+        <p class="envelope-subtitle">为你准备了一棵只属于今晚的星光圣诞树</p>
+
+        <button type="button" id="unwrap-btn" class="unwrap-btn">
+          <span class="wax-seal" aria-hidden="true">✦</span>
+          <span class="unwrap-text">轻触拆开圣诞祝福</span>
+        </button>
+
+        <p class="envelope-note">建议开启声音，感受八音盒旋律</p>
+      </div>
+    </main>
+
+    <!-- 拆封后：手势提示与底部毛玻璃祝福信笺 -->
+    <div class="hud-layer is-hidden" id="hud-layer">
+      <div class="gesture-hint" id="gesture-hint">
+        拖拽 360° 赏树 · 轻点夜空放烟花 · 点击树顶星换灯效
+      </div>
+
+      <section class="greeting-dock" id="greeting-dock" aria-label="圣诞祝福">
+        <!-- 收起态：底部精简胶囊 -->
+        <button
+          type="button"
+          class="dock-compact"
+          id="dock-compact-btn"
+          aria-expanded="false"
+        >
+          <div class="dock-compact-left">
+            <span class="dock-to-tag" id="dock-to-tag">To 亲爱的朋友</span>
+            <span class="dock-preview" id="dock-preview">愿这棵冬夜里的圣诞树，替我带去温暖与星光…</span>
+          </div>
+          <span class="dock-expand-pill">展开信笺</span>
+        </button>
+
+        <!-- 展开态：完整毛玻璃祝福卡片 -->
+        <div class="dock-expanded" id="dock-expanded" hidden>
+          <div class="letter-header">
+            <div class="letter-to">
+              <span class="letter-to-prefix">Dear</span>
+              <span class="letter-to-name" id="letter-to-name">亲爱的朋友</span>
+            </div>
+            <button
+              type="button"
+              class="letter-close-btn"
+              id="letter-close-btn"
+              aria-label="收起信笺"
+            >
+              收起 ✕
+            </button>
+          </div>
+          <div class="letter-body" id="letter-body"></div>
+          <div class="letter-footer">
+            <span class="letter-date">Christmas · Winter Starlight</span>
+            <span class="letter-from" id="letter-from">—— 你的朋友</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 隐藏入口：专属链接生成器（仅 ?edit=1 或长按标题 2 秒可见） -->
+    <div class="editor-backdrop is-hidden" id="editor-backdrop" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+      <div class="editor-modal">
+        <div class="editor-header">
+          <div>
+            <h2 id="editor-title">制作专属圣诞贺卡链接</h2>
+            <p class="editor-desc">填好后复制链接发给朋友，对方打开即可看到定制祝福</p>
+          </div>
+          <button type="button" class="editor-close" id="editor-close" aria-label="关闭生成器">✕</button>
+        </div>
+
+        <form id="editor-form" class="editor-form">
+          <label class="field">
+            <span>收件人昵称（To）</span>
+            <input type="text" id="input-to" maxlength="24" placeholder="例如：小满 / Alex" />
+          </label>
+
+          <div class="field">
+            <div class="field-label-row">
+              <span>圣诞祝福语（Message）</span>
+              <span class="preset-label">快速套用模板：</span>
+            </div>
+            <div class="preset-chips" id="preset-chips"></div>
+            <textarea id="input-msg" rows="4" maxlength="240" placeholder="写下你想对 TA 说的话…"></textarea>
+          </div>
+
+          <label class="field">
+            <span>你的署名（From）</span>
+            <input type="text" id="input-from" maxlength="24" placeholder="例如：一直惦记你的阿泽" />
+          </label>
+
+          <div class="generated-box">
+            <span class="generated-label">专属分享链接</span>
+            <input type="text" id="generated-url" readonly aria-label="生成的专属链接" />
+          </div>
+
+          <div class="editor-actions">
+            <button type="button" id="preview-card-btn" class="btn-secondary">立即预览效果</button>
+            <button type="button" id="copy-url-btn" class="btn-primary">一键复制链接</button>
+          </div>
+          <p class="copy-toast" id="copy-toast" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
