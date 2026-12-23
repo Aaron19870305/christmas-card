@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#04070b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta property="og:title" content="Merry Christmas · 圣诞星光交互贺卡" />
+  <meta property="og:description" content="轻触拆开属于你的 3D 奢华粒子圣诞树、回忆相框与冬日祝福。" />
+  <title>Merry Christmas · 圣诞交互贺卡</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>"
+  />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="canvas-container" aria-label="3D 圣诞树交互场景"></div>
+
+    <!-- 顶部可定制标题（长按 2 秒或桌面拖拽可调整） -->
+    <div id="title-container" class="title-container is-hidden" title="拖拽调整位置 · 长按 2 秒打开定制工坊">
+      <div class="title-lines">
+        <span id="display-line1" class="title-line">Merry</span>
+        <span id="display-line2" class="title-line">Christmas</span>
+      </div>
+      <div class="title-hold-bar" id="title-hold-bar" aria-hidden="true"></div>
+    </div>
+
+    <!-- 右上角常驻按钮 -->
+    <div id="top-right-controls" class="top-right-controls">
+      <button type="button" id="audio-toggle-btn" class="glass-icon-btn audio-btn" aria-label="音乐开关" title="音乐开关">
+        <span class="audio-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+      <button type="button" id="gesture-toggle-btn" class="glass-pill-btn is-hidden" aria-label="开启或关闭摄像头手势控制" title="摄像头手势控制">
+        👋 <span>手势</span>
+      </button>
+      <button type="button" id="ui-toggle-btn" class="glass-icon-btn is-hidden" aria-label="隐藏或显示界面" title="隐藏/显示界面">
+        👁
+      </button>
+      <button type="button" id="fs-btn" class="glass-icon-btn is-hidden" aria-label="全屏显示" title="全屏显示">
+        ⛶
+      </button>
+    </div>
+
+    <!-- 摄像头手势预览窗（开启手势后显示） -->
+    <div id="webcam-wrapper" class="webcam-wrapper" hidden aria-label="摄像头手势识别窗口">
+      <canvas id="webcam-canvas" width="240" height="180"></canvas>
+      <div id="cam-status" class="cam-status"></div>
+      <div id="cam-msg" class="cam-msg">等待启动…</div>
+      <button type="button" id="cam-retry" class="cam-retry" hidden>重试</button>
+      <button type="button" id="cam-close" class="cam-close" aria-label="关闭手势">✕</button>
+    </div>
+    <video id="webcam-video" autoplay playsinline muted hidden></video>
+
+    <!-- 拆封前：星光信封封面 -->
+    <main id="cover-overlay" class="cover-overlay">
+      <div class="envelope-card">
+        <div class="envelope-aura" aria-hidden="true"></div>
+        <div class="envelope-badge">SEASON'S GREETINGS · 2026</div>
+        <h1 class="envelope-heading" id="cover-heading">Merry Christmas</h1>
+        <p class="envelope-to">
+          <span class="to-label">To</span>
+          <span class="to-name" id="cover-to-name">亲爱的朋友</span>
+        </p>
+        <p class="envelope-subtitle">星尘已为你凝结，轻触拆开这棵 3D 圣诞树与冬日记忆</p>
+
+        <button type="button" id="unwrap-btn" class="unwrap-btn">
+          <span class="wax-seal" aria-hidden="true">✦</span>
+          <span>轻触拆开圣诞贺卡</span>
+        </button>
+
+        <p class="envelope-note">内置柔和八音盒旋律 · 支持旋转缩放与点击相框</p>
+      </div>
+    </main>
+
+    <!-- 拆封后：主交互 HUD -->
+    <div id="hud-layer" class="hud-layer is-hidden">
+      <div id="status-hint" class="status-hint">
+        聚合 · 圣诞树（拖动旋转 / 轻点相框或树顶星）
+      </div>
+
+      <!-- 照片聚焦态操作条 -->
+      <div id="focus-bar" class="focus-bar" hidden>
+        <button type="button" id="focus-prev-btn" class="focus-pill-btn">◀ 上一张</button>
+        <button type="button" id="focus-exit-btn" class="focus-pill-btn is-primary">返回圣诞树</button>
+        <button type="button" id="focus-next-btn" class="focus-pill-btn">下一张 ▶</button>
+      </div>
+
+      <!-- 展开的祝福信笺卡片 -->
+      <section id="letter-card" class="letter-card" hidden aria-label="圣诞祝福信笺">
+        <div class="letter-header">
+          <div class="letter-to">
+            <span class="letter-to-prefix">Dear</span>
+            <span id="letter-to-name" class="letter-to-name">亲爱的朋友</span>
+          </div>
+          <button type="button" id="letter-close-btn" class="letter-close-btn" aria-label="收起信笺">收起 ✕</button>
+        </div>
+        <div id="letter-body" class="letter-body"></div>
+        <div class="letter-footer">
+          <span class="letter-date">Winter Starlight · 2026</span>
+          <span id="letter-from" class="letter-from">—— 你的朋友</span>
+        </div>
+      </section>
+
+      <!-- 底部精简祝福摘要 + 五键交互栏 -->
+      <div class="bottom-dock-wrap" id="bottom-dock-wrap">
+        <button type="button" id="greeting-pill" class="greeting-pill">
+          <span id="pill-to" class="pill-to">To 亲爱的朋友</span>
+          <span id="pill-preview" class="pill-preview">愿这棵冬夜里的圣诞树…</span>
+          <span class="pill-tag">读信 ▾</span>
+        </button>
+
+        <nav class="action-bar" aria-label="圣诞树交互栏">
+          <button type="button" id="btn-mode-tree" class="action-btn is-active">
+            <b>🎄</b><span>聚合</span>
+          </button>
+          <button type="button" id="btn-mode-scatter" class="action-btn">
+            <b>✨</b><span>散开</span>
+          </button>
+          <button type="button" id="btn-grab-photo" class="action-btn">
+            <b>🖼</b><span>抓回忆</span>
+          </button>
+          <button type="button" id="btn-toggle-letter" class="action-btn">
+            <b>💌</b><span>信笺</span>
+          </button>
+          <button type="button" id="btn-open-studio" class="action-btn">
+            <b>⚙</b><span>定制</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- 定制工坊抽屉（桌面左侧悬浮 / 手机底部抽屉） -->
+    <aside id="studio-drawer" class="studio-drawer is-closed" aria-label="贺卡定制工坊">
+      <div class="studio-header">
+        <div>
+          <h2>贺卡定制工坊</h2>
+          <p>实时定制祝福、相框、音乐与粒子形态</p>
+        </div>
+        <button type="button" id="studio-close-btn" class="studio-close-btn" aria-label="关闭定制工坊">✕</button>
+      </div>
+
+      <div class="studio-tabs" role="tablist">
+        <button type="button" class="studio-tab is-active" data-tab="card" role="tab">祝福与分享</button>
+        <button type="button" class="studio-tab" data-tab="media" role="tab">照片与音乐</button>
+        <button type="button" class="studio-tab" data-tab="scene" role="tab">粒子与中控</button>
+      </div>
+
+      <div class="studio-body">
+        <!-- Tab 1: 祝福与分享 -->
+        <div class="tab-panel is-active" data-panel="card">
+          <div id="local-origin-alert" class="local-alert" hidden>
+            当前是本地预览地址，部署到公网（如 GitHub Pages / Netlify）后再复制链接才能发给朋友打开。
+          </div>
+
+          <label class="field">
+            <span>收件人昵称（To）</span>
+            <input type="text" id="input-to" maxlength="28" placeholder="例如：小满 / Alex" />
+          </label>
+
+          <div class="field">
+            <div class="field-row">
+              <span>祝福正文</span>
+              <span class="sub-hint">点击模板套用：</span>
+            </div>
+            <div id="preset-chips" class="preset-chips"></div>
+            <textarea id="input-msg" rows="3" maxlength="280" placeholder="写下你想对 TA 说的话…"></textarea>
+          </div>
+
+          <label class="field">
+            <span>你的署名（From）</span>
+            <input type="text" id="input-from" maxlength="28" placeholder="例如：阿泽" />
+          </label>
+
+          <div class="divider"></div>
+
+          <div class="field-grid-2">
+            <label class="field">
+              <span>顶部标题第一行</span>
+              <input type="text" id="input-line1" maxlength="24" placeholder="Merry" />
+            </label>
+            <label class="field">
+              <span>顶部标题第二行</span>
+              <input type="text" id="input-line2" maxlength="24" placeholder="Christmas" />
+            </label>
+          </div>
+
+          <div class="field-grid-2">
+            <label class="field">
+              <span>标题字体风格</span>
+              <select id="select-font"></select>
+            </label>
+            <label class="field">
+              <span>标题颜色</span>
+              <input type="color" id="input-color" value="#fceea7" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>标题字号比例：<em id="val-fontsize">100%</em></span>
+            <input type="range" id="slider-fontsize" min="60" max="170" value="100" />
+          </label>
+
+          <div class="share-box">
+            <span class="field-label">专属好友分享链接</span>
+            <input type="text" id="generated-url" readonly aria-label="专属分享链接" />
+            <div class="share-actions">
+              <button type="button" id="copy-url-btn" class="gold-btn">一键复制分享链接</button>
+            </div>
+            <p id="copy-toast" class="copy-toast" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <!-- Tab 2: 照片与音乐 -->
+        <div class="tab-panel" data-panel="media">
+          <div class="section-title">圣诞树回忆相框（支持本机上传保存）</div>
+          <p class="section-desc">上传的照片会按 sRGB 色彩管线自动优化，点击树上相框即可聚焦欣赏。</p>
+          <div class="btn-grid-2">
+            <label class="outline-btn file-btn">
+              + 上传照片
+              <input type="file" id="file-photo-input" multiple accept="image/*" />
+            </label>
+            <button type="button" id="open-photo-manager-btn" class="outline-btn">▣ 管理照片库</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="section-title">背景音乐设置</div>
+          <div class="btn-grid-3">
+            <button type="button" id="music-play-btn" class="outline-btn">⏯ 播放/暂停</button>
+            <button type="button" id="music-replay-btn" class="outline-btn">⟲ 重播</button>
+            <button type="button" id="music-synth-btn" class="outline-btn">♪ 八音盒</button>
+          </div>
+          <label class="outline-btn file-btn" style="margin-top:8px;">
+            ♫ 上传自定义 MP3 音乐
+            <input type="file" id="file-music-input" accept=".mp3,audio/*" />
+          </label>
+          <label class="field" style="margin-top:10px;">
+            <span>音量调节：<em id="val-volume">65%</em></span>
+            <input type="range" id="slider-volume" min="0" max="100" value="65" />
+          </label>
+        </div>
+
+        <!-- Tab 3: 粒子与中控 -->
+        <div class="tab-panel" data-panel="scene">
+          <div class="section-title">粒子与雪花密度</div>
+          <label class="field">
+            <span>树饰品数量：<em id="val-tree-count">1450</em></span>
+            <input type="range" id="slider-tree-count" min="400" max="2400" step="50" value="1450" />
+          </label>
+          <label class="field">
+            <span>金色星尘数量：<em id="val-dust-count">2200</em></span>
+            <input type="range" id="slider-dust-count" min="400" max="3600" step="100" value="2200" />
+          </label>
+          <label class="field">
+            <span>雪花数量：<em id="val-snow-count">1300</em></span>
+            <input type="range" id="slider-snow-count" min="0" max="2400" step="100" value="1300" />
+          </label>
+          <label class="field">
+            <span>雪花大小：<em id="val-snow-size">0.12</em></span>
+            <input type="range" id="slider-snow-size" min="0.06" max="0.28" step="0.01" value="0.12" />
+          </label>
+          <label class="field">
+            <span>飘落速度：<em id="val-snow-speed">3.4</em></span>
+            <input type="range" id="slider-snow-speed" min="1.0" max="7.5" step="0.2" value="3.4" />
+          </label>
+          <label class="field">
+            <span>散开旋转速度：<em id="val-rot-speed">1.35</em></span>
+            <input type="range" id="slider-rot-speed" min="0.2" max="4.0" step="0.1" value="1.35" />
+          </label>
+
+          <button type="button" id="apply-scene-btn" class="gold-btn" style="margin-top:6px;">⚡ 应用粒子设置</button>
+
+          <div class="divider"></div>
+          <div class="section-title">摄像头手势控制</div>
+          <p class="section-desc">🖐 张开手掌=散开星云 · ✊ 握拳=聚合圣诞树 · 🤏 捏合=抓回忆</p>
+          <button type="button" id="studio-gesture-btn" class="outline-btn">👋 开启摄像头手势识别</button>
+
+          <div class="divider"></div>
+          <div class="section-title">视角微调方向盘</div>
+          <div class="direction-pad">
+            <div></div>
+            <button type="button" class="dir-btn" data-dir="up" aria-label="向上转">▲</button>
+            <div></div>
+            <button type="button" class="dir-btn" data-dir="left" aria-label="向左转">◀</button>
+            <button type="button" class="dir-btn" id="dir-reset-btn" aria-label="重置视角">●</button>
+            <button type="button" class="dir-btn" data-dir="right" aria-label="向右转">▶</button>
+            <div></div>
+            <button type="button" class="dir-btn" data-dir="down" aria-label="向下转">▼</button>
+            <div></div>
+          </div>
+          <p class="kb-hint">快捷键：空格 聚合 · Z 散开 · X 抓回忆 · H 隐藏界面</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 照片库管理弹窗 -->
+    <div id="photo-manager" class="photo-manager" hidden role="dialog" aria-modal="true" aria-label="照片库管理">
+      <div class="photo-manager-card">
+        <div class="photo-manager-head">
+          <h3>照片库管理</h3>
+          <button type="button" id="close-photo-manager" class="studio-close-btn">✕</button>
+        </div>
+        <div id="photo-grid" class="photo-grid"></div>
+        <div class="photo-manager-actions">
+          <button type="button" id="clear-photos-btn" class="outline-btn btn-danger">清空并恢复默认贺卡</button>
+          <button type="button" id="done-photo-manager" class="gold-btn">完成</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
